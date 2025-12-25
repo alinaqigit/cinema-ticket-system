@@ -1,0 +1,5 @@
+email,password,role
+admin@example.com,admin,admin
+user@example.com,user123,user
+manager@cinema.com,manager456,admin
+staff@cinema.com,staff789,user
