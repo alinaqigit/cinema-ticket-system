@@ -5,13 +5,28 @@ import Link from "next/link";
 
 export default function AddMoviePage() {
   const [movieName, setMovieName] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [duration, setDuration] = useState("");
   const router = useRouter();
 
   const handleAddMovie = () => {
-    if (!movieName.trim()) return;
+    if (!movieName.trim() || !startTime || !duration) {
+      alert("Please fill in all fields");
+      return;
+    }
 
     // Here you would typically save to a database or state management
-    // For now, we'll just redirect back
+    const movieData = {
+      name: movieName,
+      startTime,
+      duration: parseInt(duration),
+    };
+
+    // Store in localStorage for now
+    const existingMovies = JSON.parse(localStorage.getItem("movies") || "[]");
+    existingMovies.push({ ...movieData, id: Date.now().toString() });
+    localStorage.setItem("movies", JSON.stringify(existingMovies));
+
     alert(`Movie "${movieName}" added successfully!`);
     router.push("/admin");
   };
@@ -65,11 +80,46 @@ export default function AddMoviePage() {
             onChange={(e) => setMovieName(e.target.value)}
             placeholder="e.g., Avatar: The Way of Water"
             style={{ width: "100%" }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                handleAddMovie();
-              }
+          />
+        </div>
+
+        <div style={{ marginBottom: "1.5rem" }}>
+          <label
+            style={{
+              display: "block",
+              marginBottom: "0.5rem",
+              fontWeight: "500",
+              fontSize: "0.95rem",
             }}
+          >
+            Start Time
+          </label>
+          <input
+            type="datetime-local"
+            value={startTime}
+            onChange={(e) => setStartTime(e.target.value)}
+            style={{ width: "100%" }}
+          />
+        </div>
+
+        <div style={{ marginBottom: "1.5rem" }}>
+          <label
+            style={{
+              display: "block",
+              marginBottom: "0.5rem",
+              fontWeight: "500",
+              fontSize: "0.95rem",
+            }}
+          >
+            Duration (minutes)
+          </label>
+          <input
+            type="number"
+            value={duration}
+            onChange={(e) => setDuration(e.target.value)}
+            placeholder="e.g., 180"
+            min="1"
+            style={{ width: "100%" }}
           />
         </div>
 
