@@ -3,13 +3,21 @@ import React, { useMemo, useState } from "react";
 import { useAuth } from "../providers/AuthProvider";
 import CenterManager from "./components/CenterManager";
 import TicketRegister from "./components/TicketRegister";
-import PriorityStack, { Ticket } from "../../lib/priorityStack";
+import PriorityQueue, { Ticket } from "../../lib/PriorityQueueImplementation";
+
+interface Movie {
+  id: string;
+  name: string;
+  startTime: string;
+  duration: number;
+}
 
 export default function AdminPage() {
   const { user } = useAuth();
   const [selectedCenter, setSelectedCenter] = useState<string | null>(null);
+  const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
 
-  const stack = useMemo(() => new PriorityStack(), []);
+  const queue = useMemo(() => new PriorityQueue(), []);
 
   if (!user || user.role !== "admin") {
     return (
@@ -74,14 +82,19 @@ export default function AdminPage() {
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <CenterManager onSelect={(id) => setSelectedCenter(id)} />
+          <CenterManager
+            onSelect={(id) => setSelectedCenter(id)}
+            onMovieSelect={(movie) => setSelectedMovie(movie)}
+            queue={queue}
+          />
         </div>
 
         <div style={{ minWidth: 0 }}>
           <TicketRegister
-            stack={stack}
+            queue={queue}
             centerId={selectedCenter || undefined}
             selectedCenterName={selectedCenter}
+            selectedMovie={selectedMovie}
           />
         </div>
       </div>

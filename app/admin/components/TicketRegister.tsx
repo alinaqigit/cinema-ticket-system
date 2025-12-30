@@ -1,25 +1,52 @@
 "use client";
 import React, { useState } from "react";
-import PriorityStack, { Ticket, TicketClass } from "../../../lib/priorityStack";
+import PriorityQueue, {
+  Ticket,
+  TicketClass,
+} from "../../../lib/PriorityQueueImplementation";
+
+interface Movie {
+  id: string;
+  name: string;
+  startTime: string;
+  duration: number;
+}
 
 type Props = {
-  stack: PriorityStack;
+  queue: PriorityQueue;
   centerId?: string;
   selectedCenterName?: string | null;
+  selectedMovie?: Movie | null;
 };
 
 export default function TicketRegister({
-  stack,
+  queue,
   centerId,
   selectedCenterName,
+  selectedMovie,
 }: Props) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [ticketClass, setTicketClass] = useState<TicketClass>("Silver");
   const [tickets, setTickets] = useState<Ticket[]>([]);
 
+  const TOTAL_SEATS = 160;
+
+  // Check if movie has started
+  const movieHasStarted = selectedMovie
+    ? new Date().getTime() >= new Date(selectedMovie.startTime).getTime()
+    : false;
+
   const createTicket = () => {
     if (!title.trim()) return;
+    if (movieHasStarted) {
+      alert("Cannot create tickets - the movie has already started!");
+      return;
+    }
+    if (queue.size() >= TOTAL_SEATS) {
+      alert(`Cannot add more tickets! Cinema is full (${TOTAL_SEATS} seats).`);
+      return;
+    }
     const ticket: Ticket = {
       id: `tk-${Date.now()}`,
       title: title.trim(),
@@ -28,11 +55,106 @@ export default function TicketRegister({
       createdAt: new Date().toISOString(),
       centerId,
     };
-    stack.push(ticket);
-    setTickets(stack.toArray());
+    queue.push(ticket);
+    setTickets(queue.toArray());
     setTitle("");
     setDescription("");
     setTicketClass("Silver");
+  };
+
+  const mockTicketBuying = () => {
+    if (!centerId) {
+      alert("Please select a movie first!");
+      return;
+    }
+    if (movieHasStarted) {
+      alert("Cannot create tickets - the movie has already started!");
+      return;
+    }
+
+    const availableSeats = TOTAL_SEATS - queue.size();
+    if (availableSeats < 20) {
+      alert(`Cannot add 20 tickets! Only ${availableSeats} seats available.`);
+      return;
+    }
+
+    const firstNames = [
+      "Ahmed",
+      "Fatima",
+      "Muhammad",
+      "Ayesha",
+      "Ali",
+      "Zainab",
+      "Hassan",
+      "Maryam",
+      "Usman",
+      "Khadija",
+      "Omar",
+      "Amina",
+      "Ibrahim",
+      "Hafsa",
+      "Bilal",
+      "Ruqayyah",
+      "Tariq",
+      "Sumaya",
+      "Hamza",
+      "Zahra",
+    ];
+    const lastNames = [
+      "Khan",
+      "Ahmed",
+      "Ali",
+      "Hassan",
+      "Hussain",
+      "Shah",
+      "Malik",
+      "Raza",
+      "Iqbal",
+      "Siddiqui",
+      "Mirza",
+      "Qureshi",
+      "Chaudhry",
+      "Butt",
+      "Sheikh",
+      "Akhtar",
+      "Aziz",
+      "Mahmood",
+      "Javed",
+      "Rashid",
+    ];
+    const ticketClasses: TicketClass[] = [
+      "Diamond",
+      "Platinum",
+      "Gold",
+      "Silver",
+      "Bronze",
+    ];
+
+    for (let i = 0; i < 20; i++) {
+      const firstName =
+        firstNames[Math.floor(Math.random() * firstNames.length)];
+      const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+      const randomClass =
+        ticketClasses[Math.floor(Math.random() * ticketClasses.length)];
+
+      const ticket: Ticket = {
+        id: `tk-mock-${Date.now()}-${i}`,
+        title: `${firstName} ${lastName}`,
+        ticketClass: randomClass,
+        createdAt: new Date().toISOString(),
+        centerId,
+      };
+
+      queue.push(ticket);
+      // Small delay to ensure unique timestamps
+      if (i < 19) {
+        const now = Date.now();
+        while (Date.now() === now) {} // Wait for next millisecond
+      }
+    }
+
+    setTickets(queue.toArray());
+    alert("20 random tickets have been added!");
   };
 
   return (
@@ -75,6 +197,21 @@ export default function TicketRegister({
               }}
             >
               ⚠️ Please select a movie first
+            </div>
+          )}
+          {movieHasStarted && selectedCenterName && (
+            <div
+              style={{
+                marginTop: "0.75rem",
+                padding: "0.75rem",
+                background: "rgba(220, 53, 69, 0.1)",
+                color: "#dc3545",
+                borderRadius: "0.5rem",
+                fontSize: "0.9rem",
+                fontWeight: "500",
+              }}
+            >
+              🚫 Movie has started - Ticket sales are closed
             </div>
           )}
         </div>
@@ -130,7 +267,15 @@ export default function TicketRegister({
           <select
             value={ticketClass}
             onChange={(e) => setTicketClass(e.target.value as TicketClass)}
-            style={{ width: "100%" }}
+            disabled={movieHasStarted || !selectedCenterName}
+            style={{
+              width: "100%",
+              opacity: movieHasStarted || !selectedCenterName ? 0.5 : 1,
+              cursor:
+                movieHasStarted || !selectedCenterName
+                  ? "not-allowed"
+                  : "pointer",
+            }}
           >
             <option value="Diamond">💎 Diamond (Highest Priority)</option>
             <option value="Platinum">⭐ Platinum</option>
@@ -142,25 +287,70 @@ export default function TicketRegister({
 
         <button
           onClick={createTicket}
-          style={{ width: "100%", padding: "1rem", fontSize: "1rem" }}
+          disabled={movieHasStarted || !selectedCenterName}
+          style={{
+            width: "100%",
+            padding: "1rem",
+            fontSize: "1rem",
+            opacity: movieHasStarted || !selectedCenterName ? 0.5 : 1,
+            cursor:
+              movieHasStarted || !selectedCenterName
+                ? "not-allowed"
+                : "pointer",
+          }}
         >
           ➕ Create Ticket
         </button>
       </div>
 
       <div className="card">
-        <h4
+        <div
           style={{
-            fontSize: "1.25rem",
-            fontWeight: "700",
-            marginBottom: "1.5rem",
             display: "flex",
             alignItems: "center",
-            gap: "0.5rem",
+            justifyContent: "space-between",
+            marginBottom: "1.5rem",
           }}
         >
-          <span>📊</span> Priority Queue ({tickets.length} tickets)
-        </h4>
+          <h4
+            style={{
+              fontSize: "1.25rem",
+              fontWeight: "700",
+              margin: 0,
+              display: "flex",
+              alignItems: "center",
+              gap: "0.5rem",
+            }}
+          >
+            <span>📊</span> Priority Queue ({tickets.length} tickets)
+          </h4>
+          <button
+            onClick={mockTicketBuying}
+            disabled={movieHasStarted || !selectedCenterName}
+            style={{
+              padding: "0.5rem 0.75rem",
+              fontSize: "0.85rem",
+              background:
+                movieHasStarted || !selectedCenterName
+                  ? "#ccc"
+                  : "var(--primary)",
+              color: "white",
+              border: "none",
+              borderRadius: "0.5rem",
+              cursor:
+                movieHasStarted || !selectedCenterName
+                  ? "not-allowed"
+                  : "pointer",
+              opacity: movieHasStarted || !selectedCenterName ? 0.5 : 1,
+              display: "flex",
+              alignItems: "center",
+              gap: "0.25rem",
+            }}
+            title="Add 20 random tickets"
+          >
+            🎲 Mock Buy
+          </button>
+        </div>
         {tickets.length === 0 ? (
           <div
             style={{
